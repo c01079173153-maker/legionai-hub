@@ -5,8 +5,8 @@ import TokenContractData from './contracts/TokenABI.json';
 import './index.css';
 
 // ── Web3 Constants ───────────────────────────────────────────── // 진짜 BSC 메인넷 배포 주소
-const LGAI_ADDRESS = "0x5FbDB2315678afecb367f032d93F642f64180aa3";
-const PRESALE_ADDRESS = "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512";
+const LGAI_ADDRESS = "0xcD59e7C0b2Cd35Eb84403fA932d14EFc5e2D7c56";
+const PRESALE_ADDRESS = "0x11967364213108F0440764b27671a967a20E31b4";
 const COMMANDER_WALLET = "0x68B56EAc0209B3230891B4e74a78b276f3b74610";
 
 const LGAI_ABI = TokenContractData.abi;
