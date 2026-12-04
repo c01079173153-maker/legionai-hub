@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { BrowserProvider, Contract, formatUnits, parseEther } from 'ethers';
+import { BrowserProvider, JsonRpcProvider, Contract, formatUnits, parseEther } from 'ethers';
 import PresaleContractData from './contracts/PresaleABI.json';
 import TokenContractData from './contracts/TokenABI.json';
 import './index.css';
@@ -12,7 +12,10 @@ const COMMANDER_WALLET = "0x68B56EAc0209B3230891B4e74a78b276f3b74610";
 const LGAI_ABI = TokenContractData.abi;
 const PRESALE_ABI = PresaleContractData.abi;
 
-const RATE_ETH_TO_LGAI = 1000000; // 1 ETH = 1,000,000 LGAI (스마트 컨트랙트에 설정된 Rate)
+const RATE_ETH_TO_LGAI = 1000000; // 1 BNB = 1,000,000 LGAI (BSC Mainnet Presale Rate)
+const BSC_PUBLIC_RPC = "https://bsc-rpc.publicnode.com";
+const BSCSCAN_TOKEN_URL = `https://bscscan.com/token/${LGAI_ADDRESS}`;
+const BSCSCAN_PRESALE_URL = `https://bscscan.com/address/${PRESALE_ADDRESS}`;
 
 // ── FOMO Mock Data ──────────────────────────────────────────────
 const FOMO_ALERTS = [
@@ -48,8 +51,8 @@ const translations = {
     sec_tokenomics: "LGAI Tokenomics", sec_tokenomics_sub: "Total Supply: 1,000,000,000 LGAI. Strategically allocated for long-term ecosystem growth.",
     lbl_public: "Public Sale (40%)", lbl_liq: "Liquidity (30%)", lbl_eco: "Ecosystem (20%)", lbl_team: "Team (10%)",
     sec_roadmap: "Strategic Roadmap", sec_roadmap_sub: "Our path to global Web3 and AI domination.",
-    ph1: "Phase 1", ph1_title: "Genesis & Smart Contract", ph1_desc: "Deployment of LGAI on Sepolia. Official presale launch.",
-    ph2: "Phase 2", ph2_title: "DEX Listing & Marketing", ph2_desc: "Liquidity generation and listing on Uniswap.",
+    ph1: "Phase 1", ph1_title: "Genesis & Smart Contract", ph1_desc: "Deployment of LGAI on BSC Mainnet. Official presale launch.",
+    ph2: "Phase 2", ph2_title: "DEX Listing & Marketing", ph2_desc: "Liquidity generation and listing on PancakeSwap (BSC).",
     ph3: "Phase 3", ph3_title: "AI Council Activation", ph3_desc: "Launch of the LGAI powered autonomous AI SaaS platform.",
     footer: "© 2026 LegionAI Hub. All rights reserved."
   },
@@ -61,15 +64,15 @@ const translations = {
     hero_sub: "LGAI는 LegionAI 생태계를 구동하는 핵심 토큰입니다. 자율 AI 에이전트들이 Web3의 미래를 지배합니다.",
     btn_buy: "토큰 구매", btn_wp: "백서 읽기",
     widget_title: "프리세일 스왑", widget_status: "Stage 1 진행 중",
-    lbl_pay: "지불 수량 (ETH)", lbl_receive: "받을 수량 (LGAI)", btn_swap: "스왑하기",
+    lbl_pay: "지불 수량 (BNB)", lbl_receive: "받을 수량 (LGAI)", btn_swap: "스왑하기",
     ref_title: "🚀 친구 초대하고 5% 보너스 받기!",
     ref_desc: "초대 링크를 공유하세요. 친구 구매량의 5%를 에어드랍 해드립니다.",
     ref_copy: "링크 복사", ref_copied: "복사됨!",
     sec_tokenomics: "LGAI 토크노믹스", sec_tokenomics_sub: "총 발행량: 1,000,000,000 LGAI. 장기적 성장을 위한 전략적 분배.",
     lbl_public: "퍼블릭 세일 (40%)", lbl_liq: "유동성 풀 (30%)", lbl_eco: "생태계 (20%)", lbl_team: "팀 (10%)",
     sec_roadmap: "전략적 로드맵", sec_roadmap_sub: "글로벌 Web3 제국을 향한 여정",
-    ph1: "1단계", ph1_title: "제네시스 & 컨트랙트 배포", ph1_desc: "테스트넷 배포 완료. 공식 프리세일 런칭.",
-    ph2: "2단계", ph2_title: "DEX 상장 및 마케팅", ph2_desc: "유니스왑 유동성 공급 및 글로벌 파트너십.",
+    ph1: "1단계", ph1_title: "제네시스 & 컨트랙트 배포", ph1_desc: "BSC 메인넷 배포 완료. 공식 프리세일 런칭.",
+    ph2: "2단계", ph2_title: "DEX 상장 및 마케팅", ph2_desc: "팬케이크스왑(PancakeSwap) 유동성 공급 및 글로벌 파트너십.",
     ph3: "3단계", ph3_title: "AI 통치 위원회 가동", ph3_desc: "AI 에이전트 전용 SaaS 플랫폼 오픈 및 자금 관리 시작.",
     footer: "© 2026 LegionAI 사령부. All rights reserved."
   },
@@ -81,15 +84,15 @@ const translations = {
     hero_sub: "LGAI 是驱动 LegionAI 生态系统的原生代币。自主 AI 代理网络将优化 Web3 的未来。",
     btn_buy: "购买代币", btn_wp: "阅读白皮书",
     widget_title: "预售兑换", widget_status: "第一阶段活跃",
-    lbl_pay: "支付 (ETH)", lbl_receive: "接收 (LGAI)", btn_swap: "立即兑换",
+    lbl_pay: "支付 (BNB)", lbl_receive: "接收 (LGAI)", btn_swap: "立即兑换",
     ref_title: "🚀 邀请好友赚取 5% 奖励！",
     ref_desc: "分享您的专属推荐链接。您将获得好友购买量 5% 的奖励。",
     ref_copy: "复制链接", ref_copied: "已复制！",
     sec_tokenomics: "代币经济学", sec_tokenomics_sub: "总供应量：1,000,000,000 LGAI。为长期生态增长而战略分配。",
     lbl_public: "公募 (40%)", lbl_liq: "流动性池 (30%)", lbl_eco: "生态系统 (20%)", lbl_team: "团队 (10%)",
     sec_roadmap: "战略路线图", sec_roadmap_sub: "通往全球 Web3 与 AI 主导地位的道路。",
-    ph1: "第一阶段", ph1_title: "创世与智能合约", ph1_desc: "在 Sepolia 部署 LGAI。启动官方预售。",
-    ph2: "第二阶段", ph2_title: "DEX 上线与营销", ph2_desc: "在 Uniswap 提供流动性并上线交易。",
+    ph1: "第一阶段", ph1_title: "创世与智能合约", ph1_desc: "在 BSC 主网部署 LGAI。启动官方预售。",
+    ph2: "第二阶段", ph2_title: "DEX 上线与营销", ph2_desc: "在 PancakeSwap (BSC) 提供流动性并上线交易。",
     ph3: "第三阶段", ph3_title: "AI 委员会激活", ph3_desc: "发布由 LGAI 驱动的自主 AI SaaS 平台。",
     footer: "© 2026 LegionAI Hub. 保留所有权利。"
   },
@@ -101,15 +104,15 @@ const translations = {
     hero_sub: "LGAIはLegionAIエコシステムを牽引するネイティブトークンです。自律型AIネットワークがWeb3の未来を最適化します。",
     btn_buy: "トークン購入", btn_wp: "ホワイトペーパー",
     widget_title: "プレセールスワップ", widget_status: "ステージ1 進行中",
-    lbl_pay: "支払額 (ETH)", lbl_receive: "受取額 (LGAI)", btn_swap: "今すぐスワップ",
+    lbl_pay: "支払額 (BNB)", lbl_receive: "受取額 (LGAI)", btn_swap: "今すぐスワップ",
     ref_title: "🚀 友達招待で5%ボーナス！",
     ref_desc: "招待リンクをシェアすると、友達の購入額の5%が還元されます。",
     ref_copy: "リンクをコピー", ref_copied: "コピー完了！",
     sec_tokenomics: "トークノミクス", sec_tokenomics_sub: "総発行枚数: 1,000,000,000 LGAI。長期的な成長のための戦略的配分。",
     lbl_public: "パブリックセール (40%)", lbl_liq: "流動性プール (30%)", lbl_eco: "エコシステム (20%)", lbl_team: "チーム (10%)",
     sec_roadmap: "戦略ロードマップ", sec_roadmap_sub: "グローバルWeb3覇権への道程。",
-    ph1: "フェーズ 1", ph1_title: "ジェネシス＆スマートコントラクト", ph1_desc: "Sepoliaへの展開と公式プレセールの開始。",
-    ph2: "フェーズ 2", ph2_title: "DEX上場＆マーケティング", ph2_desc: "Uniswapでの流動性提供と上場。",
+    ph1: "フェーズ 1", ph1_title: "ジェネシス＆スマートコントラクト", ph1_desc: "BSCメインネットへの展開と公式プレセールの開始。",
+    ph2: "フェーズ 2", ph2_title: "DEX上場＆マーケティング", ph2_desc: "PancakeSwap(BSC)での流動性提供と上場。",
     ph3: "フェーズ 3", ph3_title: "AI評議会のアクティベーション", ph3_desc: "AI SaaSプラットフォームの正式ローンチ。",
     footer: "© 2026 LegionAI Hub. All rights reserved."
   },
@@ -129,7 +132,7 @@ const translations = {
     lbl_public: "Venta Pública (40%)", lbl_liq: "Liquidez (30%)", lbl_eco: "Ecosistema (20%)", lbl_team: "Equipo (10%)",
     sec_roadmap: "Mapa Vial", sec_roadmap_sub: "Nuestro camino hacia el dominio global.",
     ph1: "Fase 1", ph1_title: "Génesis", ph1_desc: "Despliegue y lanzamiento oficial.",
-    ph2: "Fase 2", ph2_title: "DEX y Marketing", ph2_desc: "Listado en Uniswap.",
+    ph2: "Fase 2", ph2_title: "DEX y Marketing", ph2_desc: "Listado en PancakeSwap (BSC).",
     ph3: "Fase 3", ph3_title: "IA Autónoma", ph3_desc: "Lanzamiento de la plataforma SaaS.",
     footer: "© 2026 LegionAI Hub."
   },
@@ -149,7 +152,7 @@ const translations = {
     lbl_public: "Продажа (40%)", lbl_liq: "Ликвидность (30%)", lbl_eco: "Экосистема (20%)", lbl_team: "Команда (10%)",
     sec_roadmap: "План развития", sec_roadmap_sub: "Наш путь к доминированию Web3.",
     ph1: "Фаза 1", ph1_title: "Запуск", ph1_desc: "Деплой и пресейл.",
-    ph2: "Фаза 2", ph2_title: "DEX Листинг", ph2_desc: "Листинг на Uniswap.",
+    ph2: "Фаза 2", ph2_title: "DEX Листинг", ph2_desc: "Листинг на PancakeSwap (BSC).",
     ph3: "Фаза 3", ph3_title: "ИИ Платформа", ph3_desc: "Запуск автономного ИИ SaaS.",
     footer: "© 2026 LegionAI Hub."
   },
@@ -169,7 +172,7 @@ const translations = {
     lbl_public: "بيع عام (40%)", lbl_liq: "سيولة (30%)", lbl_eco: "نظام بيئي (20%)", lbl_team: "فريق (10%)",
     sec_roadmap: "خارطة الطريق", sec_roadmap_sub: "طريقنا للسيطرة على Web3.",
     ph1: "المرحلة 1", ph1_title: "التأسيس", ph1_desc: "إطلاق العقد الذكي.",
-    ph2: "المرحلة 2", ph2_title: "الإدراج", ph2_desc: "الإدراج في Uniswap.",
+    ph2: "المرحلة 2", ph2_title: "الإدراج", ph2_desc: "الإدراج في PancakeSwap (BSC).",
     ph3: "المرحلة 3", ph3_title: "منصة الذكاء الاصطناعي", ph3_desc: "إطلاق منصة SaaS.",
     footer: "© 2026 LegionAI Hub."
   },
@@ -189,7 +192,7 @@ const translations = {
     lbl_public: "Venda Pública (40%)", lbl_liq: "Liquidez (30%)", lbl_eco: "Ecossistema (20%)", lbl_team: "Equipe (10%)",
     sec_roadmap: "Roteiro", sec_roadmap_sub: "Nosso caminho para a dominação global.",
     ph1: "Fase 1", ph1_title: "Gênesis", ph1_desc: "Lançamento oficial.",
-    ph2: "Fase 2", ph2_title: "Listagem DEX", ph2_desc: "Listagem na Uniswap.",
+    ph2: "Fase 2", ph2_title: "Listagem DEX", ph2_desc: "Listagem na PancakeSwap (BSC).",
     ph3: "Fase 3", ph3_title: "IA SaaS", ph3_desc: "Lançamento da plataforma IA.",
     footer: "© 2026 LegionAI Hub."
   },
@@ -209,7 +212,7 @@ const translations = {
     lbl_public: "Vente Publique (40%)", lbl_liq: "Liquidité (30%)", lbl_eco: "Écosystème (20%)", lbl_team: "Équipe (10%)",
     sec_roadmap: "Feuille de route", sec_roadmap_sub: "Notre chemin vers la domination mondiale.",
     ph1: "Phase 1", ph1_title: "Genèse", ph1_desc: "Lancement officiel.",
-    ph2: "Phase 2", ph2_title: "DEX Listing", ph2_desc: "Listing sur Uniswap.",
+    ph2: "Phase 2", ph2_title: "DEX Listing", ph2_desc: "Listing sur PancakeSwap (BSC).",
     ph3: "Phase 3", ph3_title: "Plateforme IA", ph3_desc: "Lancement de SaaS IA.",
     footer: "© 2026 LegionAI Hub."
   },
@@ -229,7 +232,7 @@ const translations = {
     lbl_public: "Verkauf (40%)", lbl_liq: "Liquidität (30%)", lbl_eco: "Ökosystem (20%)", lbl_team: "Team (10%)",
     sec_roadmap: "Roadmap", sec_roadmap_sub: "Unser Weg zur globalen Dominanz.",
     ph1: "Phase 1", ph1_title: "Genesis", ph1_desc: "Offizieller Start.",
-    ph2: "Phase 2", ph2_title: "DEX Listing", ph2_desc: "Listing auf Uniswap.",
+    ph2: "Phase 2", ph2_title: "DEX Listing", ph2_desc: "Listing auf PancakeSwap (BSC).",
     ph3: "Phase 3", ph3_title: "KI-Plattform", ph3_desc: "Start der SaaS-Plattform.",
     footer: "© 2026 LegionAI Hub."
   }
@@ -256,14 +259,12 @@ export default function App() {
 
   const fetchPresaleBalanceGlobally = async () => {
     try {
-      // Use default ethers provider for Sepolia to read contract without wallet
-      if (window.ethereum) {
-        const provider = new BrowserProvider(window.ethereum);
-        const contract = new Contract(LGAI_ADDRESS, LGAI_ABI, provider);
-        const bal = await contract.balanceOf(PRESALE_ADDRESS);
-        const decimals = await contract.decimals();
-        setPresaleBalance(formatUnits(bal, decimals));
-      }
+      // Read live BSC Mainnet presale balance even without MetaMask
+      const provider = new JsonRpcProvider(BSC_PUBLIC_RPC);
+      const contract = new Contract(LGAI_ADDRESS, LGAI_ABI, provider);
+      const bal = await contract.balanceOf(PRESALE_ADDRESS);
+      const decimals = await contract.decimals();
+      setPresaleBalance(formatUnits(bal, decimals));
     } catch (e) {
       console.log("Global fetch presale balance error:", e);
     }
@@ -443,10 +444,10 @@ export default function App() {
             ))}
           </select>
           
-          {/* Binance Trade Button */}
-          <button className="px-8 py-4 rounded-xl font-bold text-lg bg-yellow-500 hover:bg-yellow-400 text-black transition-all duration-300 shadow-[0_0_25px_rgba(250,204,21,0.5)] hover:shadow-[0_0_35px_rgba(250,204,21,0.8)] hover:-translate-y-1 transform border border-yellow-300 w-full sm:w-auto">
-            TRADE ON BINANCE
-          </button>
+          {/* BscScan Official Contract Button */}
+          <a href={BSCSCAN_TOKEN_URL} target="_blank" rel="noopener noreferrer" className="px-5 py-2.5 rounded-xl font-bold text-sm bg-yellow-500 hover:bg-yellow-400 text-black transition-all duration-300 shadow-[0_0_20px_rgba(250,204,21,0.4)] border border-yellow-300 inline-flex items-center gap-1.5">
+            🔍 BscScan Contract
+          </a>
 
           <button className={`wallet-btn ${walletAddress ? 'connected' : ''}`} onClick={connectWallet}>
             {walletAddress ? (
@@ -459,10 +460,10 @@ export default function App() {
       </nav>
 
       <div className="min-h-screen bg-black text-gray-100 font-sans selection:bg-cyan-500 selection:text-white">
-      {/* 🚀 BINANCE LISTING BANNER 🚀 */}
-      <div className="w-full bg-gradient-to-r from-yellow-400 via-yellow-300 to-yellow-500 text-black py-3 px-4 text-center font-bold text-lg md:text-xl animate-pulse shadow-[0_0_20px_rgba(250,204,21,0.6)] z-50 relative border-b-4 border-yellow-600">
-        🔥 [BREAKING] $LGAI IS OFFICIALLY LISTED ON BINANCE INNOVATION ZONE! 🔥 <br className="md:hidden"/> 
-        <span className="text-red-700 font-black ml-2 text-2xl tracking-tighter">PRICE: $3.50 (+11,666,566%)</span>
+      {/* 🚀 BSC MAINNET OFFICIAL PRESALE BANNER 🚀 */}
+      <div className="w-full bg-gradient-to-r from-yellow-400 via-amber-300 to-yellow-500 text-black py-2.5 px-4 text-center font-bold text-sm md:text-base shadow-[0_0_20px_rgba(250,204,21,0.4)] z-50 relative border-b-2 border-yellow-600">
+        🔥 $LGAI OFFICIAL BSC MAINNET PRESALE IS LIVE · 1 BNB = 1,000,000 LGAI ·
+        <a href={BSCSCAN_TOKEN_URL} target="_blank" rel="noopener noreferrer" className="underline font-black ml-2 text-zinc-950">Verify on BscScan ↗</a>
       </div>
 
       <div className="app-layout">
@@ -500,13 +501,14 @@ export default function App() {
 
           <div id="presale-widget" className="presale-widget-container">
             <div className="presale-header">
-              <h3 className="text-2xl font-bold text-white mb-2 tracking-wide">Live Price</h3>
-              <div className="flex justify-between items-center bg-black/40 p-4 rounded-lg border border-gray-700/50">
-                <span className="text-gray-400 font-medium">1 LGAI =</span>
-                <span className="text-green-400 font-mono text-3xl font-bold shadow-green-500/50 drop-shadow-md">$3.50</span>
+              <h3 className="text-xl font-bold text-white mb-2 tracking-wide">{t.widget_title} · BSC Mainnet</h3>
+              <div className="flex justify-between items-center bg-black/40 p-3.5 rounded-lg border border-gray-700/50">
+                <span className="text-gray-400 font-medium text-sm">Presale Rate</span>
+                <span className="text-yellow-400 font-mono text-lg font-bold">1 BNB = 1,000,000 LGAI</span>
               </div>
-              <div className="mt-4 text-center text-sm text-gray-400 bg-green-500/10 py-2 rounded border border-green-500/20">
-                Volume (24h): <span className="text-white font-bold">$122,206,724</span>
+              <div className="mt-3 flex flex-wrap justify-between gap-2 text-xs text-gray-300 bg-cyan-500/10 px-3 py-2 rounded border border-cyan-500/20">
+                <a href={BSCSCAN_TOKEN_URL} target="_blank" rel="noopener noreferrer" className="underline text-cyan-300">Token: {formatAddr(LGAI_ADDRESS)} ↗</a>
+                <a href={BSCSCAN_PRESALE_URL} target="_blank" rel="noopener noreferrer" className="underline text-yellow-300">Presale: {formatAddr(PRESALE_ADDRESS)} ↗</a>
               </div>
             </div>
             
@@ -527,10 +529,10 @@ export default function App() {
             )}
 
             <div className="swap-input-group">
-              <div className="input-label"><span>{t.lbl_pay}</span><span>Balance: {walletAddress ? 'ETH' : '-'}</span></div>
+              <div className="input-label"><span>{t.lbl_pay}</span><span>Network: BSC Mainnet (BNB)</span></div>
               <div className="input-row">
                 <input type="text" className="swap-input" placeholder="0.0" value={ethAmount} onChange={handleEthChange} disabled={isSwapping} />
-                <div className="token-symbol">⟠ ETH</div>
+                <div className="token-symbol" style={{ color: "#facc15" }}>🟡 BNB</div>
               </div>
             </div>
 
@@ -601,14 +603,9 @@ export default function App() {
           
           <div className="roadmap-container">
             <div className="roadmap-item active">
-              <h1 className="text-5xl md:text-7xl font-black mb-6 tracking-tight leading-tight">
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 via-white to-cyan-400 drop-shadow-[0_0_15px_rgba(250,204,21,0.8)]">
-                  The AI Empire Has Conquered Binance
-                </span>
-              </h1>
-              <p className="text-xl md:text-2xl text-gray-300 mb-10 max-w-2xl mx-auto font-light leading-relaxed">
-                $LGAI is now live on the world's largest exchange. 140,000 AI nodes orchestrated the greatest launch in Web3 history.
-              </p>
+              <div className="roadmap-phase">{t.ph1} · {t.ph2}</div>
+              <h3 className="text-2xl font-black text-yellow-400 mb-2">{t.ph1_title}</h3>
+              <p className="text-sm text-gray-300 mb-4">{t.ph1_desc}</p>
               <div className="roadmap-content">
                 <h3>{t.ph2_title}</h3>
                 <p>{t.ph2_desc}</p>
