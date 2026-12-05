@@ -16,6 +16,9 @@ const RATE_ETH_TO_LGAI = 1000000; // 1 BNB = 1,000,000 LGAI (BSC Mainnet Presale
 const BSC_PUBLIC_RPC = "https://bsc-rpc.publicnode.com";
 const BSCSCAN_TOKEN_URL = `https://bscscan.com/token/${LGAI_ADDRESS}`;
 const BSCSCAN_PRESALE_URL = `https://bscscan.com/address/${PRESALE_ADDRESS}`;
+const PANCAKE_PAIR_ADDRESS = "0xE3404fA3045EE067592774F99B5544f1F313F409";
+const PANCAKESWAP_URL = `https://pancakeswap.finance/swap?outputCurrency=${LGAI_ADDRESS}&chain=bsc`;
+const DEXSCREENER_URL = `https://dexscreener.com/bsc/${PANCAKE_PAIR_ADDRESS}`;
 
 // ── FOMO Mock Data ──────────────────────────────────────────────
 const FOMO_ALERTS = [
@@ -445,7 +448,9 @@ export default function App() {
           </select>
           
           {/* BscScan Official Contract Button */}
-          <a href={BSCSCAN_TOKEN_URL} target="_blank" rel="noopener noreferrer" className="px-5 py-2.5 rounded-xl font-bold text-sm bg-yellow-500 hover:bg-yellow-400 text-black transition-all duration-300 shadow-[0_0_20px_rgba(250,204,21,0.4)] border border-yellow-300 inline-flex items-center gap-1.5">
+          <a href={PANCAKESWAP_URL} target="_blank" rel="noopener noreferrer" className="px-4 py-2.5 rounded-xl font-bold text-sm bg-cyan-400 hover:bg-cyan-300 text-black transition-all duration-300 border border-cyan-200 inline-flex items-center gap-1.5">🥞 PancakeSwap</a>
+          <a href={DEXSCREENER_URL} target="_blank" rel="noopener noreferrer" className="px-4 py-2.5 rounded-xl font-bold text-sm bg-emerald-400 hover:bg-emerald-300 text-black transition-all duration-300 border border-emerald-200 inline-flex items-center gap-1.5">📊 Chart</a>
+          <a href={BSCSCAN_TOKEN_URL} target="_blank" rel="noopener noreferrer" className="px-4 py-2.5 rounded-xl font-bold text-sm bg-yellow-500 hover:bg-yellow-400 text-black transition-all duration-300 border border-yellow-300 inline-flex items-center gap-1.5">
             🔍 BscScan Contract
           </a>
 
@@ -462,7 +467,7 @@ export default function App() {
       <div className="min-h-screen bg-black text-gray-100 font-sans selection:bg-cyan-500 selection:text-white">
       {/* 🚀 BSC MAINNET OFFICIAL PRESALE BANNER 🚀 */}
       <div className="w-full bg-gradient-to-r from-yellow-400 via-amber-300 to-yellow-500 text-black py-2.5 px-4 text-center font-bold text-sm md:text-base shadow-[0_0_20px_rgba(250,204,21,0.4)] z-50 relative border-b-2 border-yellow-600">
-        🔥 $LGAI OFFICIAL BSC MAINNET PRESALE IS LIVE · 1 BNB = 1,000,000 LGAI ·
+        🥞 $LGAI IS LIVE ON PANCAKESWAP (BSC MAINNET)! · Presale 1 BNB = 1,000,000 LGAI · <a href={PANCAKESWAP_URL} target="_blank" rel="noopener noreferrer" className="underline font-black ml-1 text-zinc-950">Trade Now ↗</a> · <a href={DEXSCREENER_URL} target="_blank" rel="noopener noreferrer" className="underline font-black ml-1 text-zinc-950">DexScreener Chart ↗</a> ·
         <a href={BSCSCAN_TOKEN_URL} target="_blank" rel="noopener noreferrer" className="underline font-black ml-2 text-zinc-950">Verify on BscScan ↗</a>
       </div>
 
