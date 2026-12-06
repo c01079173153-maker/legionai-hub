@@ -82,6 +82,37 @@ export default function App() {
   const [scanLoading, setScanLoading] = useState(false);
   const [scanResult, setScanResult] = useState(null);
   const [scanError, setScanError] = useState("");
+  const [trendingBsc, setTrendingBsc] = useState([]);
+
+  const fetchTrendingBsc = async () => {
+    try {
+      const r = await fetch("https://api.dexscreener.com/token-boosts/top/v1");
+      const list = await r.json();
+      if (!Array.isArray(list)) return;
+      const seen = new Set();
+      const bscTop = [];
+      for (const item of list) {
+        if (item.chainId !== "bsc" || !item.tokenAddress) continue;
+        const low = item.tokenAddress.toLowerCase();
+        if (seen.has(low)) continue;
+        seen.add(low);
+        bscTop.push({
+          address: item.tokenAddress,
+          desc: (item.description || "").slice(0, 40),
+          amount: item.totalAmount || 0,
+        });
+        if (bscTop.length >= 6) break;
+      }
+      setTrendingBsc(bscTop);
+    } catch {}
+  };
+
+  const shareAuditToX = (res) => {
+    if (!res) return;
+    const hp = res.isHoneypot === null ? "Pending" : res.isHoneypot ? "HONEYPOT" : "SAFE";
+    const text = `🔍 AI Security Audit for $${res.symbol} (BSC)\n• AI Safety Score: ${res.score}/100\n• Honeypot: ${hp} | Tax: ${res.buyTax}/${res.sellTax}\n• Price: ${res.priceUsd} | Liquidity: ${res.liquidityUsd}\n\nScanned free on LegionAI ($LGAI) Terminal 👇\nhttps://legionai-hub.vercel.app/\n#BSC #BNBChain #LGAI #CryptoSecurity`;
+    window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
+  };
 
   const t = COPY[lang] || COPY.en;
   const formatAddr = (a) => (a ? `${a.slice(0, 6)}...${a.slice(-4)}` : '');
@@ -178,6 +209,7 @@ export default function App() {
   useEffect(() => {
     fetchLiveLgaiTelemetry();
     runTokenScan(LGAI_ADDRESS);
+    fetchTrendingBsc();
     const timer = setInterval(fetchLiveLgaiTelemetry, 30000);
     return () => clearInterval(timer);
   }, []);
@@ -432,9 +464,39 @@ export default function App() {
                     <span key={i} className="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-slate-300">{fl}</span>
                   ))}
                 </div>
-                <a href={scanResult.dexUrl} target="_blank" rel="noopener noreferrer" className="text-cyan-400 underline font-bold">
-                  View Full Market Data ↗
-                </a>
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    onClick={() => shareAuditToX(scanResult)}
+                    className="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-200 text-slate-950 font-black text-xs transition"
+                  >
+                    𝕏 Share Audit Report
+                  </button>
+                  <a href={scanResult.dexUrl} target="_blank" rel="noopener noreferrer" className="text-cyan-400 underline font-bold">
+                    View Full Market Data ↗
+                  </a>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Live BSC Trending Token Radar */}
+          {trendingBsc.length > 0 && (
+            <div className="pt-3 border-t border-slate-800/80 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-black text-amber-300">📡 LIVE BSC TRENDING RADAR (Click any token for instant AI Audit)</span>
+                <button onClick={fetchTrendingBsc} className="text-[11px] text-slate-400 hover:text-white underline">Refresh</button>
+              </div>
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+                {trendingBsc.map((tb) => (
+                  <button
+                    key={tb.address}
+                    onClick={() => { setScanAddr(tb.address); runTokenScan(tb.address); }}
+                    className="text-left p-2.5 rounded-xl bg-slate-950/80 hover:bg-slate-800 border border-slate-800 hover:border-cyan-500/40 transition"
+                  >
+                    <div className="text-xs font-mono font-bold text-cyan-300">{formatAddr(tb.address)}</div>
+                    <div className="text-[11px] text-slate-400 truncate mt-0.5">{tb.desc || "Hot Boosted BSC Token"}</div>
+                  </button>
+                ))}
               </div>
             </div>
           )}
